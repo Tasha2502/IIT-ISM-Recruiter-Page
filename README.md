@@ -43,9 +43,7 @@ IIT-ISM-Dhanbad-Recruiter-Page/
 ├── .gitignore
 ├── backend/
 │   ├── .env.example
-│   ├── composer.phar
 │   ├── postman/                    # Postman API collection
-│   ├── vendor/                     # Bundled PHP dependencies
 │   └── runtime/                    # Laravel application root
 │       ├── app/
 │       │   ├── Http/Controllers/Api/
@@ -88,13 +86,10 @@ IIT-ISM-Dhanbad-Recruiter-Page/
 - **SQLite** (quickest local setup) or **MySQL / MariaDB**
 
 ### 1. Backend Setup (`backend/runtime`)
-1. Link bundled dependencies or install via Composer:
+1. Install PHP dependencies:
    ```bash
    cd backend/runtime
-   # Using bundled vendor:
-   ln -s ../vendor vendor && composer dump-autoload
-   # Or fresh install:
-   # php ../composer.phar install
+   composer install
    ```
 2. Create and configure `.env`:
    ```bash

@@ -27,6 +27,7 @@ node_modules/
 .next/
 **/.next/
 *.tsbuildinfo
+/backend/vendor/
 backend/runtime/vendor/
 backend/runtime/public/storage
 backend/runtime/storage/framework/cache/data/*
