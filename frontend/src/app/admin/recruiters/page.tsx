@@ -21,7 +21,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { api } from "@/lib/api";
 import { authHeaders } from "@/lib/authHeaders";
@@ -69,7 +69,7 @@ export default function AdminRecruitersPage() {
 
   const isAdmin = (session?.user as { role?: string } | undefined)?.role === "admin";
 
-  const fetchRecruiters = async () => {
+  const fetchRecruiters = useCallback(async () => {
     if (!session) return;
     setLoading(true);
     setError("");
@@ -81,7 +81,7 @@ export default function AdminRecruitersPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [session]);
 
   useEffect(() => {
     if (session && isAdmin) {
@@ -89,7 +89,7 @@ export default function AdminRecruitersPage() {
     } else if (session) {
       setLoading(false);
     }
-  }, [session, isAdmin]);
+  }, [session, isAdmin, fetchRecruiters]);
 
   const handleApprovalChange = async (id: number, approve: boolean) => {
     if (!session) return;

@@ -72,7 +72,7 @@ const HelpPage = () => {
                   Are you lost?
                 </Typography>
                 <Typography variant="h5" sx={{ fontWeight: 400, color: (theme) => theme.palette.mode === 'light' ? '#00796b' : '#80cbc4' }}>
-                  We're here to help you navigate through the portal.
+                  We&apos;re here to help you navigate through the portal.
                 </Typography>
               </Box>
 
