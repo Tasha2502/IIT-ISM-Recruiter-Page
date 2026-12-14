@@ -35,16 +35,16 @@ class JobController extends Controller
         }
 
         // Filter by job_type (JNF/INF)
-        if ($request->has('job_type')) {
-            $query->where('job_type', $request->get('job_type'));
+        if ($request->filled('job_type')) {
+            $query->where('job_type', $request->query('job_type'));
         }
 
         // Filter by status if provided (e.g., 'submitted' vs 'draft')
-        if ($request->has('status')) {
-            $query->where('status', $request->get('status'));
+        if ($request->filled('status')) {
+            $query->where('status', $request->query('status'));
         }
 
-        $perPage = min(max((int) $request->get('per_page', 15), 1), 200);
+        $perPage = min(max((int) $request->query('per_page', 15), 1), 200);
         $paginator = $query->paginate($perPage);
 
         $paginator->getCollection()->transform(function ($job) use ($user) {
@@ -92,8 +92,17 @@ class JobController extends Controller
             $request->merge(['company_id' => $user->company_id]);
         }
 
-        $isDraft = $request->get('status') === 'draft' || $request->get('status') === 'pending';
-        
+        $statusInput = $request->input('status');
+        $isDraft = $statusInput === 'draft' || $statusInput === 'pending';
+
+        // Derive location/offline_job_location from place_of_posting when not separately specified
+        if (!$request->filled('location') && $request->filled('place_of_posting')) {
+            $request->merge(['location' => $request->input('place_of_posting')]);
+        }
+        if ($request->input('work_mode') === 'offline' && !$request->filled('offline_job_location') && $request->filled('place_of_posting')) {
+            $request->merge(['offline_job_location' => $request->input('place_of_posting')]);
+        }
+
         // Clean numeric fields for drafts
         if ($isDraft) {
             if ($request->has('salary.stipend') && $request->input('salary.stipend') === "") {
@@ -114,11 +123,13 @@ class JobController extends Controller
             'job_type' => 'required|in:INF,JNF',
             'profile_name' => $isDraft ? 'nullable|string|max:255' : 'required|string|max:255',
             'job_designation' => 'nullable|string|max:255',
+            'place_of_posting' => 'nullable|string|max:255',
             'description' => $isDraft ? 'nullable|string' : 'required|string',
-            'location' => ($isDraft || $request->work_mode === 'online') ? 'nullable|string|max:255' : 'required|string|max:255',
+            'location' => ($isDraft || $request->input('work_mode') === 'online') ? 'nullable|string|max:255' : 'required|string|max:255',
             'work_mode' => $isDraft ? 'nullable|in:online,offline,hybrid' : 'required|in:online,offline,hybrid',
-            'offline_job_location' => (!$isDraft && $request->work_mode === 'offline') ? 'required|string|max:500' : 'nullable|string|max:500',
+            'offline_job_location' => (!$isDraft && $request->input('work_mode') === 'offline') ? 'required|string|max:500' : 'nullable|string|max:500',
             'expected_hires' => 'nullable|string',
+            'min_hires' => 'nullable|string',
             'required_skills' => 'nullable|array',
             'job_categories' => $isDraft ? 'nullable|array' : 'required|array|min:1',
             'training_period' => 'nullable|string',
@@ -127,6 +138,9 @@ class JobController extends Controller
             'joining_month' => 'nullable|string',
             'onboarding_procedure' => 'nullable|string',
             'additional_info' => 'nullable|string|max:1000',
+            'additional_info_1000' => 'nullable|string|max:1000',
+            'ppo_provision' => 'nullable|string|max:500',
+            'parent_job_id' => 'nullable|exists:job_profile,job_id',
             'status' => 'required|in:draft,pending,submitted',
             'last_completed_step' => 'required|integer|min:0|max:4',
             'has_psychometric_test' => 'nullable|boolean',
@@ -182,7 +196,22 @@ class JobController extends Controller
         }
 
         $jobId = $data['job_id'] ?? null;
-        $oldStatus = $jobId ? JobProfile::where('job_id', $jobId)->value('status') : null;
+        $existingJob = $jobId ? JobProfile::findOrFail($jobId) : null;
+        if ($existingJob) {
+            if ($user->role === 'recruiter' && (int) $existingJob->company_id !== (int) $user->company_id) {
+                return response()->json(['message' => 'Forbidden'], 403);
+            }
+            if (in_array($existingJob->status, ['approved', 'selected'], true)) {
+                return response()->json(['message' => 'Approved profiles cannot be edited.'], 403);
+            }
+            if ($user->role === 'admin' && $existingJob->admin_edited) {
+                return response()->json(['message' => 'Admin can only edit this profile once.'], 403);
+            }
+            if ($user->role === 'recruiter' && $existingJob->status === 'submitted') {
+                return response()->json(['message' => 'Submitted profiles must be withdrawn before editing.'], 403);
+            }
+        }
+        $oldStatus = $existingJob?->status;
 
         $payload = DB::transaction(function () use ($data, $user, $isDraft) {
             $jobId = $data['job_id'] ?? null;
@@ -217,6 +246,7 @@ class JobController extends Controller
                 'onboarding_procedure' => $data['onboarding_procedure'] ?? null,
                 'additional_info' => $data['additional_info'] ?? null,
                 'additional_info_1000' => $data['additional_info_1000'] ?? null,
+                'ppo_provision' => $data['ppo_provision'] ?? null,
                 'job_categories' => $data['job_categories'] ?? [],
                 'has_psychometric_test' => $data['has_psychometric_test'] ?? false,
                 'has_medical_test' => $data['has_medical_test'] ?? false,
@@ -460,6 +490,12 @@ class JobController extends Controller
         }
 
         $targets = JobProfile::whereIn('job_id', $targetIds)->get();
+        if ($user->role === 'recruiter') {
+            $unauthorized = $targets->first(fn ($t) => (int) $t->company_id !== (int) $user->company_id);
+            if ($unauthorized) {
+                return response()->json(['message' => 'Forbidden: Cannot sync to profiles outside your company.'], 403);
+            }
+        }
 
         return DB::transaction(function () use ($source, $targets, $user) {
             foreach ($targets as $target) {
@@ -481,6 +517,7 @@ class JobController extends Controller
                     'onboarding_procedure' => $source->onboarding_procedure,
                     'additional_info' => $source->additional_info,
                     'additional_info_1000' => $source->additional_info_1000,
+                    'ppo_provision' => $source->ppo_provision,
                     'job_categories' => $source->job_categories,
                     'has_psychometric_test' => $source->has_psychometric_test,
                     'has_medical_test' => $source->has_medical_test,

@@ -1,0 +1,35 @@
+# OS & Editor files
+.DS_Store
+**/.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Environment & secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Databases & logs
+*.sqlite
+*.sqlite3
+*.log
+backend/runtime/database/database.sqlite
+backend/runtime/storage/logs/*.log
+!backend/runtime/storage/logs/.gitkeep
+
+# Dependencies & build artifacts
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+*.tsbuildinfo
+backend/runtime/vendor/
+backend/runtime/public/storage
+backend/runtime/storage/framework/cache/data/*
+backend/runtime/storage/framework/sessions/*
+backend/runtime/storage/framework/views/*
+backend/.composer/

@@ -4,7 +4,7 @@ import AppShell from "@/components/layout/AppShell";
 import { Grid2 as Grid, Typography, Box, Paper, Stack } from "@mui/material";
 import { useSession } from "next-auth/react";
 import { motion } from "framer-motion";
-import { Briefcase, GraduationCap, ClipboardList, FileCheck, FileSearch, Users, XCircle } from "lucide-react";
+import { Briefcase, GraduationCap, ClipboardList, FileCheck, FileSearch, Users, XCircle, Upload, UserCheck } from "lucide-react";
 import Link from "next/link";
 
 const NavCard = ({ title, icon: Icon, href, color, delay, subtitle }: { title: string, icon: any, href: string, color: string, delay: number, subtitle?: string }) => (
@@ -76,7 +76,8 @@ export default function DashboardPage() {
         { title: "PENDING APPROVAL", icon: FileSearch, href: "/applications?status=submitted", color: "#00897b", delay: 0.2 },
         { title: "JNF SUBMISSIONS", icon: FileCheck, href: "/applications?portal=JNF", color: "#009688", delay: 0.3 },
         { title: "INF SUBMISSIONS", icon: GraduationCap, href: "/applications?portal=INF", color: "#26a69a", delay: 0.4 },
-        { title: "ALUMNI MENTORS", icon: Users, href: "/admin/alumni-mentorship", color: "#fb8c00", delay: 0.5, subtitle: "View and manage alumni mentorship applications" },
+        { title: "RECRUITER APPROVALS", icon: UserCheck, href: "/admin/recruiters", color: "#1565c0", delay: 0.5, subtitle: "Approve and manage registered recruiter accounts" },
+        { title: "ALUMNI MENTORS", icon: Users, href: "/admin/alumni-mentorship", color: "#fb8c00", delay: 0.6, subtitle: "View and manage alumni mentorship applications" },
       ]
     : [
         { title: "APPLICATION FOR JNF", icon: Briefcase, href: "/jobs?type=JNF", color: "#00796b", delay: 0.1 },
@@ -84,6 +85,7 @@ export default function DashboardPage() {
         { title: "ALL APPLICATIONS", icon: ClipboardList, href: "/applications", color: "#009688", delay: 0.3 },
         { title: "APPROVED APPLICATIONS", icon: FileCheck, href: "/applications?status=approved", color: "#2e7d32", delay: 0.4 },
         { title: "REJECTED APPLICATIONS", icon: XCircle, href: "/applications?status=rejected", color: "#c62828", delay: 0.5 },
+        { title: "DOCUMENTS", icon: Upload, href: "/documents", color: "#00695c", delay: 0.6, subtitle: "Upload and manage company, job, and salary documents" },
       ];
 
   return (
@@ -107,21 +109,11 @@ export default function DashboardPage() {
       </Box>
 
       <Grid container spacing={4}>
-        {isAdmin ? (
-          navItems.map((item, index) => (
-            <Grid key={item.title} size={{ xs: 12, md: index === 4 ? 12 : 6 }}>
-              <NavCard {...item} />
-            </Grid>
-          ))
-        ) : (
-          <>
-            {navItems.map((item, index) => (
-              <Grid key={item.title} size={{ xs: 12, md: index === 2 ? 12 : 6 }}>
-                <NavCard {...item} />
-              </Grid>
-            ))}
-          </>
-        )}
+        {navItems.map((item) => (
+          <Grid key={item.title} size={{ xs: 12, md: 6 }}>
+            <NavCard {...item} />
+          </Grid>
+        ))}
       </Grid>
 
       <Box sx={{ mt: 10, textAlign: 'center' }}>

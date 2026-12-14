@@ -7,10 +7,12 @@ use App\Models\Company;
 use App\Models\ContactPerson;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Tymon\JWTAuth\Facades\JWTAuth;
 use Throwable;
 
@@ -138,57 +140,61 @@ class AuthController extends Controller
                 ], 422);
             }
 
-            $company = Company::firstOrCreate(
-                ['name' => $data['company_name']],
-                [
-                    'street' => $data['street'],
-                    'city' => $data['city'],
-                    'state' => $data['state'],
-                    'country' => $data['country'],
-                    'pincode' => $data['pincode'],
-                    'postal_address' => $data['postal_address'],
-                    'phone' => $data['phone'],
-                    'landline' => $data['landline'] ?? null,
-                    'website' => $data['company_website'],
-                    'social_media' => $data['company_social_media'] ?? null,
-                    'established_year' => $data['company_established_year'],
-                    'annual_turnover' => $data['company_turnover'],
-                    'employee_count' => $data['num_employees'],
-                    'sectors' => $data['company_sectors'],
-                ]
-            );
-
-            if (!$company->wasRecentlyCreated) {
-                $company->update([
-                    'street' => $data['street'],
-                    'city' => $data['city'],
-                    'state' => $data['state'],
-                    'country' => $data['country'],
-                    'pincode' => $data['pincode'],
-                    'postal_address' => $data['postal_address'],
-                    'phone' => $data['phone'],
-                    'landline' => $data['landline'] ?? null,
-                    'website' => $data['company_website'],
-                    'social_media' => $data['company_social_media'] ?? null,
-                    'established_year' => $data['company_established_year'],
-                    'annual_turnover' => $data['company_turnover'],
-                    'employee_count' => $data['num_employees'],
-                    'sectors' => $data['company_sectors'],
-                ]);
-            }
-
             $data['email'] = strtolower($data['email']);
 
-            $user = User::create([
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'password' => Hash::make($data['password']),
-                'role' => 'recruiter',
-                'company_id' => $company->company_id,
-                'is_approved' => false,
-            ]);
+            [$company, $user] = DB::transaction(function () use ($data) {
+                $company = Company::firstOrCreate(
+                    ['name' => $data['company_name']],
+                    [
+                        'street' => $data['street'],
+                        'city' => $data['city'],
+                        'state' => $data['state'],
+                        'country' => $data['country'],
+                        'pincode' => $data['pincode'],
+                        'postal_address' => $data['postal_address'],
+                        'phone' => $data['phone'],
+                        'landline' => $data['landline'] ?? null,
+                        'website' => $data['company_website'],
+                        'social_media' => $data['company_social_media'] ?? null,
+                        'established_year' => $data['company_established_year'],
+                        'annual_turnover' => $data['company_turnover'],
+                        'employee_count' => $data['num_employees'],
+                        'sectors' => $data['company_sectors'],
+                    ]
+                );
 
-            $this->syncRegistrationContacts($company->company_id, $data['company_name'], $data);
+                if (!$company->wasRecentlyCreated) {
+                    $company->update([
+                        'street' => $data['street'],
+                        'city' => $data['city'],
+                        'state' => $data['state'],
+                        'country' => $data['country'],
+                        'pincode' => $data['pincode'],
+                        'postal_address' => $data['postal_address'],
+                        'phone' => $data['phone'],
+                        'landline' => $data['landline'] ?? null,
+                        'website' => $data['company_website'],
+                        'social_media' => $data['company_social_media'] ?? null,
+                        'established_year' => $data['company_established_year'],
+                        'annual_turnover' => $data['company_turnover'],
+                        'employee_count' => $data['num_employees'],
+                        'sectors' => $data['company_sectors'],
+                    ]);
+                }
+
+                $user = User::create([
+                    'name' => $data['name'],
+                    'email' => $data['email'],
+                    'password' => Hash::make($data['password']),
+                    'role' => 'recruiter',
+                    'company_id' => $company->company_id,
+                    'is_approved' => false,
+                ]);
+
+                $this->syncRegistrationContacts($company->company_id, $data['company_name'], $data);
+
+                return [$company, $user];
+            });
 
             Log::info("User created successfully: " . $user->email);
 
@@ -208,6 +214,8 @@ class AuthController extends Controller
             }
 
             return response()->json(['message' => 'Registration completed successfully.'], 201);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Throwable $e) {
             Log::error("Registration error: " . $e->getMessage());
             return response()->json(['message' => 'Registration failed: ' . $e->getMessage()], 500);
@@ -305,16 +313,20 @@ class AuthController extends Controller
 
     public function forgotPassword(Request $request)
     {
+        if ($request->has('email')) {
+            $request->merge(['email' => strtolower((string) $request->input('email'))]);
+        }
         $data = $request->validate([
             'email' => 'required|email|exists:users,email',
         ]);
 
+        $email = strtolower($data['email']);
         $otp = rand(100000, 999999);
-        Cache::put('password_reset_otp_'.$data['email'], $otp, now()->addMinutes(10));
+        Cache::put('password_reset_otp_'.$email, $otp, now()->addMinutes(10));
 
         try {
-            Mail::to($data['email'])->send(new PasswordResetOtpMail($otp));
-            Log::info("Password reset OTP for {$data['email']}: $otp");
+            Mail::to($email)->send(new PasswordResetOtpMail($otp));
+            Log::info("Password reset OTP for {$email}: $otp");
         } catch (Throwable $e) {
             Log::error("Failed to send password reset OTP: " . $e->getMessage());
             return response()->json(['message' => 'Failed to send OTP. Please check your email configuration.'], 500);
@@ -325,22 +337,26 @@ class AuthController extends Controller
 
     public function resetPassword(Request $request)
     {
+        if ($request->has('email')) {
+            $request->merge(['email' => strtolower((string) $request->input('email'))]);
+        }
         $data = $request->validate([
             'email' => 'required|email|exists:users,email',
             'otp' => 'required|string|size:6',
             'password' => 'required|string|min:8|confirmed',
         ]);
 
-        $storedOtp = Cache::get('password_reset_otp_'.$data['email']);
+        $email = strtolower($data['email']);
+        $storedOtp = Cache::get('password_reset_otp_'.$email);
         if (!$storedOtp || $data['otp'] !== (string)$storedOtp) {
             return response()->json(['message' => 'Wrong OTP entered. Please try again.'], 422);
         }
 
-        $user = User::where('email', $data['email'])->first();
+        $user = User::where('email', $email)->first();
         $user->password = Hash::make($data['password']);
         $user->save();
 
-        Cache::forget('password_reset_otp_'.$data['email']);
+        Cache::forget('password_reset_otp_'.$email);
 
         return response()->json(['message' => 'Password reset successfully.']);
     }

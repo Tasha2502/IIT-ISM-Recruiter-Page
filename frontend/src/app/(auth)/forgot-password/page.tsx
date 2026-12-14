@@ -172,7 +172,11 @@ export default function ForgotPasswordPage() {
                     }}
                     sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3, bgcolor: 'rgba(255,255,255,0.5)' } }}
                   />
-                  {error && <Typography color="error" variant="body2" align="center">{error}</Typography>}
+                  {error && (
+                    <Paper sx={{ p: 1.5, bgcolor: '#fef2f2', border: '1px solid #fecaca', borderRadius: 2 }}>
+                      <Typography color="error" variant="body2" align="center" sx={{ fontWeight: 600, color: '#b91c1c' }}>{error}</Typography>
+                    </Paper>
+                  )}
                   <Button variant="contained" size="large" onClick={handleRequestOtp} disabled={loading} sx={{ py: 1.8, borderRadius: 3, bgcolor: '#00796b', fontWeight: 700 }}>
                     {loading ? "Sending..." : "Send Reset Code"}
                   </Button>
@@ -200,7 +204,11 @@ export default function ForgotPasswordPage() {
                       />
                     ))}
                   </Box>
-                  {error && <Typography color="error" variant="body2" align="center">{error}</Typography>}
+                  {error && (
+                    <Paper sx={{ p: 1.5, bgcolor: '#fef2f2', border: '1px solid #fecaca', borderRadius: 2 }}>
+                      <Typography color="error" variant="body2" align="center" sx={{ fontWeight: 600, color: '#b91c1c' }}>{error}</Typography>
+                    </Paper>
+                  )}
                   {message && <Typography color="success.main" variant="body2" align="center">{message}</Typography>}
                   <Button variant="contained" fullWidth size="large" onClick={handleVerifyOtp} sx={{ py: 1.8, borderRadius: 3, bgcolor: '#00796b', fontWeight: 700 }}>
                     Verify Code
@@ -245,7 +253,11 @@ export default function ForgotPasswordPage() {
                     }}
                     sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3, bgcolor: 'rgba(255,255,255,0.5)' } }}
                   />
-                  {error && <Typography color="error" variant="body2" align="center">{error}</Typography>}
+                  {error && (
+                    <Paper sx={{ p: 1.5, bgcolor: '#fef2f2', border: '1px solid #fecaca', borderRadius: 2 }}>
+                      <Typography color="error" variant="body2" align="center" sx={{ fontWeight: 600, color: '#b91c1c' }}>{error}</Typography>
+                    </Paper>
+                  )}
                   {message && <Typography color="success.main" variant="body2" align="center">{message}</Typography>}
                   <Button variant="contained" size="large" onClick={handleResetPassword} disabled={loading} sx={{ py: 1.8, borderRadius: 3, bgcolor: '#00796b', fontWeight: 700 }}>
                     {loading ? "Resetting..." : "Update Password"}

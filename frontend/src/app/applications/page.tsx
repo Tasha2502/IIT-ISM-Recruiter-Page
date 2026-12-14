@@ -180,6 +180,32 @@ function ApplicationsContent() {
     setFilterStatus([]);
   };
 
+  const handleExportCsv = async () => {
+    if (!session) return;
+    setError("");
+    try {
+      const params = new URLSearchParams();
+      if (filterType.length === 1) params.set("portal", filterType[0]);
+      if (filterStatus.length === 1) params.set("status", filterStatus[0]);
+      const query = params.toString() ? `?${params.toString()}` : "";
+      const res = await api.get(`/reports/applications/export${query}`, {
+        headers: authHeaders(session),
+        responseType: "blob",
+      });
+      const blob = new Blob([res.data], { type: "text/csv;charset=utf-8;" });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "campus-recruitment-applications.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      setError("Failed to export applications CSV.");
+    }
+  };
+
   const updateStatus = async (id: number, next: "selected" | "rejected") => {
     if (!session) return;
     setMessage("");
@@ -361,6 +387,11 @@ function ApplicationsContent() {
           </Typography>
 
           <Stack direction="row" spacing={1} sx={{ bgcolor: 'rgba(255,255,255,0.5)', p: 0.5, borderRadius: 3, border: '1px solid rgba(0,121,107,0.1)' }}>
+          <MuiTooltip title="Export CSV">
+            <IconButton onClick={handleExportCsv} sx={{ color: '#00796b' }} aria-label="Export CSV">
+              <Download size={20} />
+            </IconButton>
+          </MuiTooltip>
           <MuiTooltip title="Filter Options">
             <IconButton onClick={(e) => setAnchorEl(e.currentTarget)} sx={{ color: '#00796b' }}>
               <Filter size={20} />

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminRecruiterController;
 use App\Http\Controllers\Api\DocumentParserController;
 use App\Http\Controllers\Api\AlumniMentorshipController;
 use Illuminate\Support\Facades\Route;
@@ -50,6 +51,9 @@ Route::middleware(['auth:api'])->group(function () {
         ]);
     });
     
+    Route::get('/admin/recruiters', [AdminRecruiterController::class, 'index']);
+    Route::put('/admin/recruiters/{id}/approval', [AdminRecruiterController::class, 'updateApproval']);
+
     Route::apiResource('companies', CompanyController::class);
     Route::apiResource('jobs', JobController::class);
     Route::post('/jobs/{id}/duplicate', [JobController::class, 'duplicate']);
@@ -57,7 +61,7 @@ Route::middleware(['auth:api'])->group(function () {
     Route::post('/jobs/{id}/sync', [JobController::class, 'sync']);
     Route::apiResource('stages', StageController::class);
     Route::get('/hiring-stages', [HiringStageController::class, 'index']);
-    Route::apiResource('applications', ApplicationController::class);
+    Route::apiResource('applications', ApplicationController::class)->except(['store']);
     Route::post('/applications/{id}/move-next-stage', [ApplicationController::class, 'moveToNextStage']);
     Route::post('/applications/{id}/withdraw', [ApplicationController::class, 'withdraw']);
     Route::post('/applications/{id}/submit', [ApplicationController::class, 'submit']);

@@ -64,7 +64,18 @@ class StageController extends Controller
             $owns = JobProfile::where('job_id', $stage->job_id)->where('company_id', $user->company_id)->exists();
             if (!$owns) return response()->json(['message' => 'Forbidden'], 403);
         }
-        $stage->update($request->all());
+        $data = $request->validate([
+            'stage_id' => 'sometimes|required|exists:hiring_stage,stage_id',
+            'sequence' => 'sometimes|required|integer|min:1',
+            'duration' => 'nullable|string|max:100',
+            'selection_mode' => 'nullable|string|max:100',
+            'test_type' => 'nullable|string|max:100',
+            'interview_mode' => 'nullable|string|max:100',
+            'infrastructure_requirements' => 'nullable|string|max:1000',
+            'start_time' => 'nullable|date',
+            'end_time' => 'nullable|date|after_or_equal:start_time',
+        ]);
+        $stage->update($data);
         return response()->json($stage);
     }
 

@@ -278,6 +278,8 @@ export default function LoginPage() {
                   sx={{ 
                     width: { xs: 80, md: 120 }, 
                     height: { xs: 80, md: 120 },
+                    flexShrink: 0,
+                    aspectRatio: '1 / 1',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',

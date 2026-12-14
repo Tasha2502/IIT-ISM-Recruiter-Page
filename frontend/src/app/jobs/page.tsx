@@ -705,8 +705,16 @@ function JobsPageContent() {
         if (sanitizedForm.eligibility.high_school_percentage === "") sanitizedForm.eligibility.high_school_percentage = null;
       }
 
+      const resolvedLocation = sanitizedForm.location || sanitizedForm.place_of_posting || "";
+      const resolvedOfflineLocation =
+        sanitizedForm.work_mode === "offline"
+          ? (sanitizedForm.offline_job_location || sanitizedForm.place_of_posting || resolvedLocation)
+          : (sanitizedForm.offline_job_location || null);
+
       const payload: any = {
         ...sanitizedForm,
+        location: resolvedLocation,
+        offline_job_location: resolvedOfflineLocation,
         status: statusArg,
         last_completed_step: activeStep,
         company_id: Number(user?.companyId || user?.company_id || form.company_id),
@@ -792,7 +800,9 @@ function JobsPageContent() {
         if (!form.profile_name) missingFields.push("Profile Name");
         if (!form.job_designation) missingFields.push("Job Designation");
         if (!form.description) missingFields.push("Job Description");
-        if (form.work_mode === "offline" && !form.offline_job_location) missingFields.push("Offline Job Location");
+        if (form.work_mode === "offline" && !(form.offline_job_location || form.place_of_posting || form.location)) {
+          missingFields.push("Place of Posting / Offline Job Location");
+        }
         if (form.job_categories.length === 0) missingFields.push("Job Category");
         
         // Salary check
@@ -2207,7 +2217,7 @@ function JobsPageContent() {
                                       }}
                                     />
                                   </TableCell>
-                                  <TableCell sx={{ fontWeight: 700 }}>Programme (IIT Guwahati)</TableCell>
+                                  <TableCell sx={{ fontWeight: 700 }}>Programme (IIT ISM Dhanbad)</TableCell>
                                   <TableCell sx={{ fontWeight: 700 }}>CTC (Annual)</TableCell>
                                   <TableCell sx={{ fontWeight: 700 }}>Base / Fixed</TableCell>
                                   <TableCell sx={{ fontWeight: 700 }}>In Hand</TableCell>
@@ -2410,7 +2420,7 @@ function JobsPageContent() {
                                       }}
                                     />
                                   </TableCell>
-                                  <TableCell sx={{ fontWeight: 700 }}>Programme (IIT Guwahati)</TableCell>
+                                  <TableCell sx={{ fontWeight: 700 }}>Programme (IIT ISM Dhanbad)</TableCell>
                                   <TableCell sx={{ fontWeight: 700 }}>Base Stipend (Monthly)</TableCell>
                                   <TableCell sx={{ fontWeight: 700 }}>HRA / Housing Allowance</TableCell>
                                   <TableCell sx={{ fontWeight: 700 }}>Variable / Performance Pay</TableCell>

@@ -49,7 +49,26 @@ class CompanyController extends Controller
         }
 
         $company = Company::findOrFail($id);
-        $company->update($request->all());
+        $data = $request->validate([
+            'name' => 'sometimes|required|string|max:255',
+            'website' => 'nullable|url|max:255',
+            'postal_address' => 'nullable|string|max:500',
+            'employee_count' => 'nullable|integer|min:1',
+            'sector' => 'nullable|string|max:255',
+            'sectors' => 'nullable|array',
+            'allow_nirf_sharing' => 'boolean',
+            'street' => 'nullable|string|max:255',
+            'city' => 'nullable|string|max:100',
+            'state' => 'nullable|string|max:100',
+            'country' => 'nullable|string|max:100',
+            'pincode' => 'nullable|string|max:20',
+            'phone' => 'nullable|string|max:20',
+            'landline' => 'nullable|string|max:20',
+            'social_media' => 'nullable|string|max:255',
+            'established_year' => 'nullable|integer|min:1800|max:2100',
+            'annual_turnover' => 'nullable|string|max:255',
+        ]);
+        $company->update($data);
         return response()->json($company);
     }
 

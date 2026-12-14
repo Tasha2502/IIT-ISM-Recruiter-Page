@@ -1,4 +1,3 @@
-// @ts-nocheck
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { api } from "@/lib/api";
@@ -22,7 +21,7 @@ export const authOptions: NextAuthOptions = {
           const data = response.data?.data;
           if (!data?.token) return null;
           return {
-            id: data.user.id,
+            id: Number(data.user.id),
             name: data.user.name,
             email: data.user.email,
             role: data.user.role,
@@ -30,9 +29,13 @@ export const authOptions: NextAuthOptions = {
             portalType: data.user.portal_type,
             accessToken: data.token,
           };
-        } catch (error: any) {
-          if (error.response?.data?.message) {
-            throw new Error(error.response.data.message);
+        } catch (error: unknown) {
+          const err = error as { response?: { data?: { message?: string } }; code?: string };
+          if (err.response?.data?.message) {
+            throw new Error(err.response.data.message);
+          }
+          if (err.code === "ECONNREFUSED" || err.code === "ENOTFOUND" || !err.response) {
+            throw new Error("Authentication service is unavailable. Please ensure the backend API is running.");
           }
           return null;
         }
@@ -40,21 +43,21 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user }: { token: any; user?: any }) {
+    async jwt({ token, user }) {
       if (user) {
         token.accessToken = user.accessToken;
         token.user = {
-          id: user.id,
+          id: Number(user.id),
           name: user.name || "",
           email: user.email || "",
-          role: user.role,
+          role: user.role || "recruiter",
           companyId: user.companyId,
           portalType: user.portalType,
         };
       }
       return token;
     },
-    async session({ session, token }: { session: any; token: any }) {
+    async session({ session, token }) {
       if (token.user) {
         session.user = token.user;
         session.accessToken = token.accessToken;

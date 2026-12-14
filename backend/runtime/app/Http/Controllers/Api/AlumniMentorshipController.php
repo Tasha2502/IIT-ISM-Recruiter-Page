@@ -15,6 +15,11 @@ class AlumniMentorshipController extends Controller
 {
     public function index()
     {
+        $user = auth('api')->user();
+        if (!$user || $user->role !== 'admin') {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
+
         return response()->json([
             'data' => AlumniMentorship::orderBy('created_at', 'desc')->get()
         ]);
@@ -22,7 +27,7 @@ class AlumniMentorshipController extends Controller
 
     public function store(Request $request)
     {
-        $isDraft = $request->get('status') === 'draft';
+        $isDraft = $request->input('status') === 'draft';
         
         $rules = [
             'email' => 'required|email',
@@ -79,6 +84,11 @@ class AlumniMentorshipController extends Controller
 
     public function updateStatus(Request $request, $id)
     {
+        $user = auth('api')->user();
+        if (!$user || $user->role !== 'admin') {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
+
         $application = AlumniMentorship::findOrFail($id);
         $validated = $request->validate([
             'status' => 'required|in:approved,rejected'

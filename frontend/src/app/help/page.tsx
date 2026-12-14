@@ -27,9 +27,9 @@ const HelpPage = () => {
               p: { xs: 4, md: 8 },
               borderRadius: 8,
               textAlign: 'center',
-              bgcolor: 'rgba(255, 255, 255, 0.7)',
+              bgcolor: (theme) => theme.palette.mode === 'light' ? 'rgba(255, 255, 255, 0.8)' : 'rgba(13, 35, 35, 0.85)',
               backdropFilter: 'blur(20px)',
-              border: '1px solid rgba(255, 255, 255, 0.5)',
+              border: (theme) => theme.palette.mode === 'light' ? '1px solid rgba(255, 255, 255, 0.5)' : '1px solid rgba(255, 255, 255, 0.12)',
               position: 'relative',
               overflow: 'hidden',
               boxShadow: '0 20px 40px rgba(0,0,0,0.05)'
@@ -68,10 +68,10 @@ const HelpPage = () => {
                 <Typography variant="h6" sx={{ letterSpacing: 4, color: "text.secondary", fontWeight: 300, mb: 1, textTransform: 'uppercase' }}>
                   Support Center
                 </Typography>
-                <Typography variant="h2" gutterBottom sx={{ fontWeight: 800, color: '#004d40', letterSpacing: -1 }}>
+                <Typography variant="h2" gutterBottom sx={{ fontWeight: 800, color: (theme) => theme.palette.mode === 'light' ? '#004d40' : '#b2dfdb', letterSpacing: -1 }}>
                   Are you lost?
                 </Typography>
-                <Typography variant="h5" sx={{ fontWeight: 400, color: '#00796b', opacity: 0.8 }}>
+                <Typography variant="h5" sx={{ fontWeight: 400, color: (theme) => theme.palette.mode === 'light' ? '#00796b' : '#80cbc4' }}>
                   We're here to help you navigate through the portal.
                 </Typography>
               </Box>

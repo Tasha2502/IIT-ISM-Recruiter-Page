@@ -12,8 +12,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // On MySQL, we need raw SQL to update the enum safely
-        DB::statement("ALTER TABLE job_profile MODIFY COLUMN status ENUM('draft', 'pending', 'submitted', 'approved', 'rejected') DEFAULT 'draft'");
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            // On MySQL, we need raw SQL to update the enum safely
+            DB::statement("ALTER TABLE job_profile MODIFY COLUMN status ENUM('draft', 'pending', 'submitted', 'approved', 'rejected') DEFAULT 'draft'");
+        } else {
+            Schema::table('job_profile', function (Blueprint $table) {
+                $table->enum('status', ['draft', 'pending', 'submitted', 'approved', 'rejected'])->default('draft')->change();
+            });
+        }
     }
 
     /**
@@ -21,7 +27,13 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Only keep the original values
-        DB::statement("ALTER TABLE job_profile MODIFY COLUMN status ENUM('draft', 'pending', 'submitted') DEFAULT 'draft'");
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            // Only keep the original values
+            DB::statement("ALTER TABLE job_profile MODIFY COLUMN status ENUM('draft', 'pending', 'submitted') DEFAULT 'draft'");
+        } else {
+            Schema::table('job_profile', function (Blueprint $table) {
+                $table->enum('status', ['draft', 'pending', 'submitted'])->default('draft')->change();
+            });
+        }
     }
 };

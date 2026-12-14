@@ -183,6 +183,10 @@ class ApplicationController extends Controller
                 'profile_name' => 'nullable|string'
             ]);
 
+            if ($user->role === 'recruiter' && isset($data['status']) && in_array($data['status'], ['approved', 'selected', 'rejected'], true)) {
+                return response()->json(['message' => 'Only admin can approve or reject job profiles.'], 403);
+            }
+
             if ($user->role === 'admin' && isset($data['profile_name']) && $data['profile_name'] !== $job->profile_name) {
                 if ($job->admin_edited) {
                     return response()->json(['message' => 'Admin can only edit this profile once.'], 403);
@@ -304,12 +308,25 @@ class ApplicationController extends Controller
     public function show($id)
     {
         $user = Auth::guard('api')->user();
+        if (!$user) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+
         $app = JobApplication::find($id);
         if ($app) {
+            if ($user->role === 'recruiter') {
+                $owns = JobProfile::where('job_id', $app->job_id)->where('company_id', $user->company_id)->exists();
+                if (!$owns) {
+                    return response()->json(['message' => 'Forbidden'], 403);
+                }
+            }
             return response()->json($app);
         }
         $job = JobProfile::find($id);
         if ($job) {
+            if ($user->role === 'recruiter' && (int) $job->company_id !== (int) $user->company_id) {
+                return response()->json(['message' => 'Forbidden'], 403);
+            }
             return response()->json($job);
         }
         return response()->json(['message' => 'Not found'], 404);
@@ -397,7 +414,68 @@ class ApplicationController extends Controller
 
     public function export(Request $request)
     {
-        return response()->json(['message' => 'Export feature coming soon.'], 501);
+        $user = Auth::guard('api')->user();
+        if (!$user) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+
+        $query = JobProfile::with(['company', 'salary', 'eligibility'])->orderBy('updated_at', 'desc');
+        if ($user->role === 'recruiter') {
+            $query->where('company_id', $user->company_id);
+        } else {
+            $query->whereIn('status', ['submitted', 'approved', 'rejected']);
+        }
+
+        if ($request->filled('portal')) {
+            $query->where('job_type', $request->query('portal'));
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->query('status'));
+        }
+
+        $rows = $query->get();
+
+        $handle = fopen('php://temp', 'w+');
+        fputcsv($handle, [
+            'Job ID',
+            'Portal Type',
+            'Profile Name',
+            'Designation',
+            'Company',
+            'Work Mode',
+            'Place of Posting',
+            'Expected Hires',
+            'Currency',
+            'Min CGPA',
+            'Status',
+            'Updated At',
+        ]);
+
+        foreach ($rows as $job) {
+            fputcsv($handle, [
+                $job->job_id,
+                $job->job_type,
+                $job->profile_name,
+                $job->job_designation,
+                $job->company?->name,
+                $job->work_mode,
+                $job->place_of_posting ?: $job->location,
+                $job->expected_hires,
+                $job->salary?->currency,
+                $job->eligibility?->global_min_cgpa,
+                $job->status,
+                $job->updated_at?->toIso8601String(),
+            ]);
+        }
+
+        rewind($handle);
+        $csv = stream_get_contents($handle);
+        fclose($handle);
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="campus-recruitment-applications.csv"',
+        ]);
     }
 
     public function destroy($id)
