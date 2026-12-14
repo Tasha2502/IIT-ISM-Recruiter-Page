@@ -1,10 +1,10 @@
 # IIT (ISM) Dhanbad — Campus Recruitment & Recruiter Portal
 
-Maintained fork by **Tasha2502** ([`Tasha2502/IIT-ISM-Recruiter-Page`](https://github.com/Tasha2502/IIT-ISM-Recruiter-Page)), derived from the original upstream project [`hrithikaulimiri-boop/IIT-ISM-Dhanbad-Recruiter-Page`](https://github.com/hrithikaulimiri-boop/IIT-ISM-Dhanbad-Recruiter-Page).
+Independent campus recruitment portal maintained by **Tasha2502** ([`Tasha2502/IIT-ISM-Recruiter-Page`](https://github.com/Tasha2502/IIT-ISM-Recruiter-Page)).
 
 ## Attribution & Licensing
-- **Original Upstream Project:** [`hrithikaulimiri-boop/IIT-ISM-Dhanbad-Recruiter-Page`](https://github.com/hrithikaulimiri-boop/IIT-ISM-Dhanbad-Recruiter-Page) (commit history preserved).
-- **Maintained Version:** Maintained and extended by **Tasha2502**.
+- **Maintainer:** **Tasha2502** (active development, security hardening, bug fixes, and feature additions).
+- **Inherited Codebase Attribution:** Built upon an initial campus recruitment portal implementation by prior contributor(s) (`Hrithika` / `hrithikaulimiri-boop`); original commit history is preserved in Git.
 - **Third-Party Frameworks & Licenses:** Built with Next.js, Material UI, NextAuth.js, and Laravel (MIT License; see `backend/runtime/README.md`, `backend/runtime/composer.json`, and `frontend/package.json`).
 
 ## Tech Stack

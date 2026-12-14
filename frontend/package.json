@@ -2,7 +2,7 @@
   "name": "iit-ism-recruiter-portal-frontend",
   "version": "0.2.0",
   "private": true,
-  "description": "Next.js frontend for the IIT (ISM) Dhanbad Campus Recruitment & Recruiter Portal (maintained fork).",
+  "description": "Next.js frontend for the IIT (ISM) Dhanbad Campus Recruitment & Recruiter Portal.",
   "license": "MIT",
   "repository": {
     "type": "git",
